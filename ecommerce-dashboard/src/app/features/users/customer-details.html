@@ -1,0 +1,213 @@
+<div class="p-6">
+  <!-- Back Button -->
+  <button
+    (click)="goBack()"
+    class="mb-4 flex items-center text-blue-600 hover:text-blue-800"
+  >
+    <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+    </svg>
+    Back to Customers
+  </button>
+
+  <!-- Success Message -->
+  @if (success()) {
+    <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded mb-4">
+      {{ success() }}
+    </div>
+  }
+
+  <!-- Error Message -->
+  @if (error()) {
+    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
+      {{ error() }}
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (loading() && !customer()) {
+    <div class="flex justify-center items-center py-12">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+  }
+
+  <!-- Customer Details -->
+  @if (customer()) {
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left Column: Customer Info -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Profile Card -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="flex justify-between items-start mb-4">
+            <div class="flex items-center">
+              <div class="h-16 w-16 bg-blue-100 rounded-full flex items-center justify-center">
+                <span class="text-blue-600 font-bold text-2xl">
+                  {{ (customer()!.displayName || customer()!.email).charAt(0).toUpperCase() }}
+                </span>
+              </div>
+              <div class="ml-4">
+                <h2 class="text-2xl font-bold text-gray-900">{{ customer()!.displayName || 'N/A' }}</h2>
+                <p class="text-gray-600">{{ customer()!.email }}</p>
+              </div>
+            </div>
+            
+            <span [class]="'px-3 py-1 rounded-full text-sm font-semibold ' + (customer()!.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800')">
+              {{ customer()!.isActive ? 'Active' : 'Suspended' }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 mt-6">
+            <div>
+              <div class="text-sm text-gray-600">Phone Number</div>
+              <div class="text-gray-900 font-medium">{{ customer()!.phoneNumber || 'N/A' }}</div>
+            </div>
+            
+            <div>
+              <div class="text-sm text-gray-600">Email Verified</div>
+              <div class="text-gray-900 font-medium">
+                <span [class]="customer()!.emailVerified ? 'text-green-600' : 'text-red-600'">
+                  {{ customer()!.emailVerified ? 'Yes' : 'No' }}
+                </span>
+              </div>
+            </div>
+            
+            <div>
+              <div class="text-sm text-gray-600">Member Since</div>
+              <div class="text-gray-900 font-medium">{{ formatDate(customer()!.createdAt) }}</div>
+            </div>
+            
+            <div>
+              <div class="text-sm text-gray-600">Last Updated</div>
+              <div class="text-gray-900 font-medium">{{ formatDate(customer()!.updatedAt) }}</div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-6 border-t">
+            <button
+              (click)="toggleStatus()"
+              [disabled]="loading()"
+              [class]="customer()!.isActive ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'"
+              class="px-4 py-2 text-white rounded-md disabled:opacity-50"
+            >
+              {{ customer()!.isActive ? 'Suspend Account' : 'Activate Account' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Order History -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <h3 class="text-lg font-bold text-gray-900 mb-4">Order History</h3>
+          
+          @if (orders().length > 0) {
+            <div class="space-y-3">
+              @for (order of orders(); track order.id) {
+                <div 
+                  class="border rounded-lg p-4 hover:bg-gray-50 cursor-pointer"
+                  (click)="viewOrder(order.id)"
+                >
+                  <div class="flex justify-between items-start">
+                    <div>
+                      <div class="font-medium text-gray-900">{{ order.orderNumber }}</div>
+                      <div class="text-sm text-gray-600">{{ formatDate(order.createdAt) }}</div>
+                      <div class="text-sm text-gray-600 mt-1">{{ order.items.length }} items</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-bold text-gray-900">{{ formatCurrency(order.total) }}</div>
+                      <span [class]="'mt-1 px-2 py-1 text-xs rounded-full inline-block ' + getStatusColor(order.status)">
+                        {{ order.status }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="text-gray-500 text-center py-4">No orders yet</p>
+          }
+        </div>
+
+        <!-- Addresses -->
+        @if (customer()!.addresses && customer()!.addresses!.length > 0) {
+          <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">Saved Addresses</h3>
+            
+            <div class="space-y-3">
+              @for (address of customer()!.addresses!; track address.id) {
+                <div class="border rounded-lg p-4">
+                  @if (address.isDefault) {
+                    <span class="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded mb-2">
+                      Default
+                    </span>
+                  }
+                  <div class="text-gray-900 font-medium">{{ address.name }}</div>
+                  <div class="text-sm text-gray-600 mt-1">
+                    {{ address.street }}<br>
+                    {{ address.city }}, {{ address.province }} {{ address.postalCode }}<br>
+                    {{ address.phoneNumber }}
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Right Column: Stats -->
+      <div class="space-y-6">
+        <!-- Stats Cards -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <h3 class="text-lg font-bold text-gray-900 mb-4">Statistics</h3>
+          
+          <div class="space-y-4">
+            <div>
+              <div class="text-sm text-gray-600">Total Orders</div>
+              <div class="text-2xl font-bold text-gray-900">{{ customer()!.totalOrders || 0 }}</div>
+            </div>
+            
+            <div class="pt-4 border-t">
+              <div class="text-sm text-gray-600">Total Spent</div>
+              <div class="text-2xl font-bold text-green-600">
+                {{ formatCurrency(customer()!.totalSpent || 0) }}
+              </div>
+            </div>
+            
+            @if (customer()!.totalOrders && customer()!.totalOrders! > 0) {
+              <div class="pt-4 border-t">
+                <div class="text-sm text-gray-600">Average Order Value</div>
+                <div class="text-2xl font-bold text-blue-600">
+                  {{ formatCurrency((customer()!.totalSpent || 0) / (customer()!.totalOrders! || 1)) }}
+                </div>
+              </div>
+            }
+            
+            @if (customer()!.lastOrderDate) {
+              <div class="pt-4 border-t">
+                <div class="text-sm text-gray-600">Last Order</div>
+                <div class="text-sm font-medium text-gray-900">
+                  {{ formatDate(customer()!.lastOrderDate) }}
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Account Info -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <h3 class="text-lg font-bold text-gray-900 mb-4">Account Information</h3>
+          
+          <div class="space-y-3">
+            <div>
+              <div class="text-sm text-gray-600">User ID</div>
+              <div class="text-xs text-gray-900 font-mono break-all">{{ customer()!.uid }}</div>
+            </div>
+            
+            <div class="pt-3 border-t">
+              <div class="text-sm text-gray-600">Role</div>
+              <div class="text-sm text-gray-900 font-medium capitalize">{{ customer()!.role }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

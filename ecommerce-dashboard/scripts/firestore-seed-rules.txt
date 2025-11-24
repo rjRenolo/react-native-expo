@@ -1,0 +1,25 @@
+TEMPORARY RULES FOR SEEDING DATA
+=================================
+
+⚠️ IMPORTANT: These rules allow anyone to write data. 
+Use ONLY for seeding, then restore the original rules immediately!
+
+1. Go to Firebase Console: https://console.firebase.google.com
+2. Select your project: info-3173-f08b0
+3. Go to Firestore Database > Rules
+4. Replace with these TEMPORARY rules:
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
+
+5. Click "Publish"
+6. Run your seed script: node scripts/seed-data.js
+7. IMMEDIATELY restore the original rules (see firestore-original-rules.txt)
+
+NEVER use these rules in production!

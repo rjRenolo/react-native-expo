@@ -1,0 +1,149 @@
+<div class="container mx-auto px-4 py-6">
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Customer Support</h1>
+      <p class="text-sm text-gray-600 mt-1">Manage customer support tickets and messages</p>
+    </div>
+    @if (unreadCount > 0) {
+      <div class="flex items-center gap-2 bg-red-100 text-red-800 px-4 py-2 rounded-lg">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/>
+        </svg>
+        <span class="font-semibold">{{ unreadCount }} unread</span>
+      </div>
+    }
+  </div>
+
+  <!-- Filter Tabs -->
+  <div class="bg-white rounded-lg shadow-sm mb-6 p-2 flex gap-2 overflow-x-auto">
+    <button
+      (click)="setFilter('all')"
+      [class.bg-red-500]="filter === 'all'"
+      [class.text-white]="filter === 'all'"
+      [class.text-gray-700]="filter !== 'all'"
+      [class.hover:bg-gray-100]="filter !== 'all'"
+      class="px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap">
+      All ({{ getFilterCount('all') }})
+    </button>
+    <button
+      (click)="setFilter('unassigned')"
+      [class.bg-red-500]="filter === 'unassigned'"
+      [class.text-white]="filter === 'unassigned'"
+      [class.text-gray-700]="filter !== 'unassigned'"
+      [class.hover:bg-gray-100]="filter !== 'unassigned'"
+      class="px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap">
+      Unassigned ({{ getFilterCount('unassigned') }})
+    </button>
+    <button
+      (click)="setFilter('open')"
+      [class.bg-red-500]="filter === 'open'"
+      [class.text-white]="filter === 'open'"
+      [class.text-gray-700]="filter !== 'open'"
+      [class.hover:bg-gray-100]="filter !== 'open'"
+      class="px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap">
+      Open ({{ getFilterCount('open') }})
+    </button>
+    <button
+      (click)="setFilter('in_progress')"
+      [class.bg-red-500]="filter === 'in_progress'"
+      [class.text-white]="filter === 'in_progress'"
+      [class.text-gray-700]="filter !== 'in_progress'"
+      [class.hover:bg-gray-100]="filter !== 'in_progress'"
+      class="px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap">
+      In Progress ({{ getFilterCount('in_progress') }})
+    </button>
+    <button
+      (click)="setFilter('resolved')"
+      [class.bg-red-500]="filter === 'resolved'"
+      [class.text-white]="filter === 'resolved'"
+      [class.text-gray-700]="filter !== 'resolved'"
+      [class.hover:bg-gray-100]="filter !== 'resolved'"
+      class="px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap">
+      Resolved ({{ getFilterCount('resolved') }})
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading) {
+    <div class="flex items-center justify-center py-12">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500"></div>
+    </div>
+  }
+
+  <!-- Tickets List -->
+  @if (!loading && filteredTickets.length > 0) {
+    <div class="space-y-3">
+      @for (ticket of filteredTickets; track ticket.id) {
+        <div
+          (click)="viewTicket(ticket)"
+          [class.border-l-4]="ticket.unreadByAdmin"
+          [class.border-l-red-500]="ticket.unreadByAdmin"
+          class="bg-white rounded-lg shadow-sm p-4 cursor-pointer hover:shadow-md transition-shadow">
+          <div class="flex justify-between items-start mb-2">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <h3 class="text-lg font-semibold text-gray-900">{{ ticket.subject }}</h3>
+                @if (ticket.unreadByAdmin) {
+                  <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                }
+              </div>
+              <p class="text-sm text-gray-600">
+                From: <span class="font-medium">{{ ticket.userName }}</span> ({{ ticket.userEmail }})
+              </p>
+            </div>
+            <span [class]="getStatusBadgeClass(ticket.status)" class="px-3 py-1 rounded-full text-xs font-semibold">
+              {{ getStatusText(ticket.status) }}
+            </span>
+          </div>
+          
+          <p class="text-sm text-gray-700 mb-3 line-clamp-2">
+            {{ getLastMessage(ticket) }}
+          </p>
+          
+          @if (ticket.orderNumber) {
+            <div class="mb-3 inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md text-xs font-medium">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M5 2a2 2 0 00-2 2v14l3.5-2 3.5 2 3.5-2 3.5 2V4a2 2 0 00-2-2H5zm2.5 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm6.207.293a1 1 0 00-1.414 0l-6 6a1 1 0 101.414 1.414l6-6a1 1 0 000-1.414zM12.5 10a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" clip-rule="evenodd"/>
+              </svg>
+              Order: {{ ticket.orderNumber }}
+            </div>
+          }
+          
+          <div class="flex justify-between items-center text-sm text-gray-500">
+            <div class="flex items-center gap-4">
+              <span>
+                <svg class="w-4 h-4 inline mr-1" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clip-rule="evenodd"/>
+                </svg>
+                {{ ticket.messages.length || 0 }} messages
+              </span>
+              @if (ticket.assignedTo) {
+                <span class="text-blue-600">
+                  <svg class="w-4 h-4 inline mr-1" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                  </svg>
+                  Assigned
+                </span>
+              } @else {
+                <span class="text-gray-400">Unassigned</span>
+              }
+            </div>
+            <span>{{ formatDate(ticket.lastMessageAt) }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading && filteredTickets.length === 0) {
+    <div class="bg-white rounded-lg shadow-sm p-12 text-center">
+      <svg class="mx-auto h-16 w-16 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+      </svg>
+      <h3 class="text-lg font-medium text-gray-900 mb-2">No tickets found</h3>
+      <p class="text-gray-600">There are no support tickets matching your filter.</p>
+    </div>
+  }
+</div>

@@ -1,0 +1,120 @@
+ORIGINAL FIRESTORE RULES
+========================
+
+Restore these rules AFTER seeding data!
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin'];
+    }
+    
+    function isProductManager() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'product_manager'];
+    }
+    
+    function isOrderManager() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'order_manager'];
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated();
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if false;
+      
+      match /cart/{item} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      match /wishlist/{item} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      match /addresses/{addressId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      match /paymentMethods/{cardId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+    
+    // Products collection
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isProductManager();
+    }
+    
+    // Categories collection
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update, delete: if isProductManager();
+    }
+    
+    // Reviews collection
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
+      allow update, delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+    
+    // Orders collection
+    match /orders/{orderId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin() || isOrderManager();
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
+      allow update: if isOrderManager() || isAdmin();
+      allow delete: if false;
+    }
+    
+    // Refunds collection
+    match /refunds/{refundId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin() || isOrderManager();
+      allow create: if isOwner(request.resource.data.userId);
+      allow update: if isOrderManager() || isAdmin();
+      allow delete: if false;
+    }
+    
+    // Notifications collection
+    match /notifications/{notificationId} {
+      allow read, update: if isOwner(resource.data.userId);
+      allow create: if isAdmin() || isOrderManager();
+      allow delete: if isOwner(resource.data.userId);
+    }
+    
+    // Support messages collection
+    match /supportMessages/{ticketId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isAuthenticated();
+      allow update: if isOwner(resource.data.userId) || isAdmin();
+      allow delete: if false;
+    }
+    
+    // Audit logs collection
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    
+    // Inventory history collection
+    match /inventoryHistory/{historyId} {
+      allow read: if isProductManager() || isAdmin();
+      allow write: if false;
+    }
+  }
+}

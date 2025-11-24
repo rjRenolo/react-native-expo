@@ -1,0 +1,283 @@
+<div class="p-6">
+  <!-- Back Button -->
+  <button
+    (click)="goBack()"
+    class="mb-4 flex items-center text-gray-600 hover:text-gray-900"
+  >
+    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+    </svg>
+    Back to Orders
+  </button>
+
+  <!-- Messages -->
+  @if (success()) {
+    <div class="mb-4 p-4 bg-green-100 text-green-700 rounded-lg">
+      {{ success() }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="mb-4 p-4 bg-red-100 text-red-700 rounded-lg">
+      {{ error() }}
+    </div>
+  }
+
+  <!-- Loading -->
+  @if (loading() && !order()) {
+    <div class="text-center py-12">
+      <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <p class="mt-2 text-gray-600">Loading order...</p>
+    </div>
+  }
+
+  <!-- Order Details -->
+  @if (order(); as order) {
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Main Content -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Order Header -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="flex justify-between items-start mb-4">
+            <div>
+              <h1 class="text-2xl font-bold text-gray-900">{{ order.orderNumber }}</h1>
+              <p class="text-gray-600">Placed on {{ formatDate(order.createdAt) }}</p>
+            </div>
+            <span [class]="'px-3 py-1 text-sm font-semibold rounded-full ' + getStatusColor(order.status)">
+              {{ order.status | titlecase }}
+            </span>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex gap-2">
+            @if (canUpdateStatus()) {
+              <button
+                (click)="openStatusModal()"
+                class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              >
+                Update Status
+              </button>
+            }
+            @if (canCancelOrder()) {
+              <button
+                (click)="openCancelModal()"
+                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+              >
+                Cancel Order
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Order Items -->
+        <div class="bg-white rounded-lg shadow">
+          <div class="p-6 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Order Items</h2>
+          </div>
+          <div class="p-6">
+            @for (item of order.items; track item.productId) {
+              <div class="flex items-center gap-4 mb-4 pb-4 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0">
+                <img
+                  [src]="item.imageUrl || 'https://via.placeholder.com/80'"
+                  [alt]="item.productName"
+                  class="w-20 h-20 object-cover rounded"
+                />
+                <div class="flex-1">
+                  <h3 class="font-medium text-gray-900">{{ item.productName }}</h3>
+                  <p class="text-sm text-gray-600">Quantity: {{ item.quantity }}</p>
+                  <p class="text-sm text-gray-600">{{ formatCurrency(item.price) }} each</p>
+                </div>
+                <div class="text-right">
+                  <p class="font-semibold text-gray-900">{{ formatCurrency(item.price * item.quantity) }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Status History -->
+        <div class="bg-white rounded-lg shadow">
+          <div class="p-6 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Order Timeline</h2>
+          </div>
+          <div class="p-6">
+            <div class="space-y-4">
+              @for (history of order.statusHistory; track $index) {
+                <div class="flex items-start gap-3">
+                  <div [class]="'w-2 h-2 mt-2 rounded-full ' + (history.status === 'delivered' ? 'bg-green-500' : history.status === 'cancelled' ? 'bg-red-500' : 'bg-blue-500')"></div>
+                  <div class="flex-1">
+                    <p class="font-medium text-gray-900">{{ history.status | titlecase }}</p>
+                    <p class="text-sm text-gray-600">{{ formatDate(history.timestamp) }}</p>
+                    <p class="text-xs text-gray-500">Updated by: {{ history.updatedBy }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="space-y-6">
+        <!-- Customer Info -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <h2 class="text-lg font-semibold text-gray-900 mb-4">Customer Information</h2>
+          <div class="space-y-2">
+            <p class="text-sm">
+              <span class="text-gray-600">Name:</span>
+              <span class="font-medium text-gray-900 ml-2">{{ order.userName }}</span>
+            </p>
+            <p class="text-sm">
+              <span class="text-gray-600">Email:</span>
+              <span class="font-medium text-gray-900 ml-2">{{ order.userEmail }}</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Shipping Address -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <h2 class="text-lg font-semibold text-gray-900 mb-4">Shipping Address</h2>
+          <div class="text-sm text-gray-900">
+            <p>{{ order.shippingAddress.name }}</p>
+            <p>{{ order.shippingAddress.street }}</p>
+            <p>{{ order.shippingAddress.city }}, {{ order.shippingAddress.province }}</p>
+            <p>{{ order.shippingAddress.postalCode }}</p>
+            <p class="mt-2">{{ order.shippingAddress.phoneNumber }}</p>
+          </div>
+        </div>
+
+        <!-- Payment Info -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <h2 class="text-lg font-semibold text-gray-900 mb-4">Payment Method</h2>
+          <p class="text-sm text-gray-900">
+            {{ order.paymentMethod.cardType | titlecase }} ending in {{ order.paymentMethod.cardLast4 }}
+          </p>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <h2 class="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-gray-600">Subtotal</span>
+              <span class="text-gray-900">{{ formatCurrency(order.subtotal) }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Tax</span>
+              <span class="text-gray-900">{{ formatCurrency(order.tax) }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Shipping</span>
+              <span class="text-gray-900">{{ formatCurrency(order.shipping) }}</span>
+            </div>
+            <div class="border-t border-gray-200 pt-2 mt-2 flex justify-between font-semibold">
+              <span class="text-gray-900">Total</span>
+              <span class="text-gray-900">{{ formatCurrency(order.total) }}</span>
+            </div>
+          </div>
+        </div>
+
+        @if (order.trackingNumber) {
+          <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-2">Tracking Number</h2>
+            <p class="text-sm font-mono text-gray-900">{{ order.trackingNumber }}</p>
+          </div>
+        }
+
+        @if (order.cancelReason) {
+          <div class="bg-red-50 rounded-lg shadow p-6">
+            <h2 class="text-lg font-semibold text-red-900 mb-2">Cancellation Reason</h2>
+            <p class="text-sm text-red-800">{{ order.cancelReason }}</p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Update Status Modal -->
+  @if (showStatusModal()) {
+    <div class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-6">
+        <h2 class="text-xl font-bold mb-4">Update Order Status</h2>
+
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-2">New Status</label>
+          <select
+            [value]="newStatus()"
+            (change)="newStatus.set($any($event.target).value)"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+          >
+            <option value="processing">Processing</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+          </select>
+        </div>
+
+        @if (newStatus() === 'shipped') {
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Tracking Number (Optional)</label>
+            <input
+              type="text"
+              [value]="trackingNumber()"
+              (input)="trackingNumber.set($any($event.target).value)"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Enter tracking number"
+            />
+          </div>
+        }
+
+        <div class="flex justify-end gap-2">
+          <button
+            (click)="showStatusModal.set(false)"
+            class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            (click)="updateStatus()"
+            [disabled]="loading()"
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
+          >
+            Update Status
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Cancel Order Modal -->
+  @if (showCancelModal()) {
+    <div class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-6">
+        <h2 class="text-xl font-bold mb-4">Cancel Order</h2>
+
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Cancellation Reason *</label>
+          <textarea
+            [value]="cancelReason()"
+            (input)="cancelReason.set($any($event.target).value)"
+            rows="4"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+            placeholder="Enter reason for cancellation"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button
+            (click)="showCancelModal.set(false)"
+            class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+          >
+            Close
+          </button>
+          <button
+            (click)="cancelOrder()"
+            [disabled]="loading() || !cancelReason().trim()"
+            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:bg-gray-400"
+          >
+            Cancel Order
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
